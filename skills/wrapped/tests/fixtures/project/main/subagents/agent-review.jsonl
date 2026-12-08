@@ -1,0 +1,2 @@
+{"type":"user","sessionId":"main","timestamp":"2026-01-05T01:15:00Z","message":{"content":"Delegated prompt, not a human message"}}
+{"type":"assistant","sessionId":"main","timestamp":"2026-01-05T01:16:00Z","message":{"id":"msg2","model":"claude-test","usage":{"input_tokens":2,"output_tokens":3},"content":[{"type":"tool_use","id":"tool7","name":"Read","input":{"file_path":"/example/demo/notes.txt"}}]}}

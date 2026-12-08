@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Wrapped</title>
+<meta name="claude:search" content="A year-in-review story for a personal Claude Code assistant setup. Tap or use the arrow keys to move through full-screen scenes that show sessions, busiest hours, most-typed words, memories, tools, coworker agents and models, ending on a summary card. Bold flat colour fields, big animated numbers and one chart per scene, like a music app's annual wrapped story.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a playful, cinematic annual recap, told by the assistant to its owner
+   IDEA a phone story reel: full-bleed scenes that advance on tap, with segment bars on top
+   PICTURE one large data drawing per scene (day ring, growth mass, clock, memory spiral, orbits)
+   COLOUR a new committed flat field per scene; clay, cobalt, butter, coral, deep green, plum, white
+   TYPE Archivo expanded black for numbers and titles + Inter for lines
+   LAYOUT a 9:16 frame centred on desktop with the scene colour bleeding to the edges; full screen on a phone */
+:root{color-scheme:dark;--bg:#141414;--ink:#fff;--acc:#fff}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html,body{height:100%;background:#0c0c0c;overflow:hidden}
+body{font:16px/1.4 Inter,system-ui,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent;user-select:none}
+#stage{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);transition:background .8s ease}
+#stage::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 40%,transparent,rgba(0,0,0,.38))}
+#frame{position:relative;width:min(100vw,calc(100svh*9/16));height:min(100svh,calc(100vw*16/9));overflow:hidden;container-type:size;border-radius:clamp(0px,calc((100vw - 100svh*9/16)*.05),22px);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+#bars{position:absolute;z-index:5;top:3.2cqw;left:3.2cqw;right:3.2cqw;display:flex;gap:1cqw}
+#bars i{flex:1;height:.75cqw;border-radius:1cqw;background:color-mix(in srgb,var(--ink) 25%,transparent);overflow:hidden}
+#bars i b{display:block;height:100%;width:0;background:var(--ink)}
+#brand{position:absolute;z-index:5;top:6.5cqw;left:4cqw;right:4cqw;display:flex;justify-content:space-between;font-size:3.1cqw;font-weight:600;color:var(--ink);opacity:.85}
+#ctl{all:unset;cursor:pointer;padding:1cqw 2cqw;margin:-1cqw -2cqw;border-radius:2cqw}
+#ctl:focus-visible{outline:2px solid var(--ink)}
+.scene{position:absolute;inset:0;background:var(--sbg);color:var(--sink);padding:17cqw 7cqw 9cqw;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s .6s}
+.scene.on{opacity:1;visibility:visible;transition:opacity .6s ease}
+.scene .grain{position:absolute;inset:0;pointer-events:none;opacity:.08;background-image:radial-gradient(currentColor .6px,transparent .7px);background-size:1.1cqw 1.1cqw}
+.k{font-size:4.4cqw;font-weight:600;line-height:1.2}
+.big{font-family:Archivo,Inter,sans-serif;font-stretch:125%;font-weight:900;line-height:.92;letter-spacing:-.02em}
+.h{font-family:Archivo,Inter,sans-serif;font-stretch:110%;font-weight:800;font-size:8.6cqw;line-height:1.02;letter-spacing:-.02em;text-wrap:balance}
+.p{font-size:4.6cqw;line-height:1.3;font-weight:500;text-wrap:pretty}
+.sm{font-size:3.4cqw;opacity:.8}
+.acc{color:var(--sacc)}
+.r{opacity:0;transform:translateY(5cqw);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0)*1ms)}
+.on .r{opacity:1;transform:none}
+.fig{position:relative;flex:1;margin:3cqw -7cqw 0;min-height:0}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font-family:Inter,sans-serif;fill:currentColor}
+.mid{margin-top:auto}
+.row{display:flex;gap:3cqw;align-items:baseline}
+.bars2{display:grid;gap:2.2cqw;margin-top:5cqw}
+.bars2 .b{display:grid;grid-template-columns:32cqw minmax(0,1fr) auto;gap:2.4cqw;align-items:center;font-size:4cqw;font-weight:600}
+.tall{margin-block:auto;gap:4cqw}
+.tall .t{height:8cqw}
+.bars2 .b span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars2 .t{height:5.4cqw;border-radius:1.2cqw;background:color-mix(in srgb,var(--sink) 12%,transparent);overflow:hidden}
+.bars2 .t b{display:block;height:100%;width:0;background:var(--sink);border-radius:1.2cqw;transition:width 1.2s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0)*1ms)}
+.bars2 .b:first-child .t b{background:var(--sacc)}
+.bars2 .v{font-variant-numeric:tabular-nums;white-space:nowrap}
+.stamps{display:flex;flex-wrap:wrap;gap:2.4cqw;align-content:center;justify-content:center;flex:1;padding:2cqw 0}
+.stamp{font-family:Archivo,Inter,sans-serif;font-stretch:110%;font-weight:800;padding:1.6cqw 3.4cqw;border-radius:99px;background:var(--sink);color:var(--sbg);white-space:nowrap;opacity:0;transform:scale(1.8) rotate(var(--rot));transition:opacity .25s,transform .55s cubic-bezier(.3,1.6,.5,1);transition-delay:calc(var(--d,0)*1ms)}
+.stamp:first-child{background:var(--sacc);color:var(--sink)}
+.stamp small{font-family:Inter,sans-serif;font-weight:600;font-size:.55em;opacity:.7;margin-left:1.4cqw}
+.on .stamp{opacity:1;transform:scale(1) rotate(var(--rot))}
+.legend{display:flex;flex-wrap:wrap;gap:1.6cqw;margin-top:2cqw}
+.legend button{all:unset;cursor:pointer;display:flex;align-items:center;gap:1.4cqw;font-size:3.3cqw;font-weight:600;padding:1.4cqw 2.6cqw;border-radius:99px;background:color-mix(in srgb,var(--sink) 10%,transparent);min-height:44px;box-sizing:border-box}
+.legend button[aria-pressed=true]{background:var(--sink);color:var(--sbg)}
+.legend button:focus-visible{outline:2px solid var(--sink)}
+.legend i{width:2.6cqw;height:2.6cqw;border-radius:50%}
+.tip{position:absolute;pointer-events:none;padding:1.4cqw 2.4cqw;border-radius:1.6cqw;background:var(--sink);color:var(--sbg);font-size:3.2cqw;font-weight:600;white-space:nowrap;opacity:0;transform:translate(-50%,-140%);transition:opacity .15s}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.4cqw;margin-top:4cqw}
+.tile{border-radius:3cqw;padding:3.4cqw;background:color-mix(in srgb,var(--sink) 8%,transparent)}
+.tile .big{font-size:10cqw}
+.tile .sm{margin-top:1cqw}
+.card{margin-top:4cqw;border-radius:4cqw;padding:5cqw;background:#F6F1EA;color:#16120F;display:flex;flex-direction:column;gap:3cqw}
+.card .cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3cqw 2cqw}
+.card .cg div{display:flex;flex-direction:column}
+.card .cg b{font-family:Archivo,Inter,sans-serif;font-stretch:105%;font-weight:900;font-size:5.6cqw;line-height:1;white-space:nowrap}
+.card .cg span{font-size:2.8cqw;font-weight:600;opacity:.65;margin-top:.8cqw}
+.card .arch{font-family:Archivo,Inter,sans-serif;font-stretch:115%;font-weight:900;font-size:6.4cqw;line-height:1;color:#C4572F}
+.btns{display:flex;gap:2cqw;margin-top:4cqw;flex-wrap:wrap}
+.btns a,.btns button{all:unset;cursor:pointer;font-weight:700;font-size:3.6cqw;padding:2.6cqw 4.4cqw;border-radius:99px;background:var(--sink);color:var(--sbg);min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center}
+.btns .ghost{background:transparent;color:var(--sink);box-shadow:inset 0 0 0 .4cqw var(--sink)}
+.btns :focus-visible{outline:2px solid var(--sink);outline-offset:2px}
+.hint{position:absolute;z-index:5;bottom:3cqw;left:0;right:0;text-align:center;font-size:2.9cqw;color:var(--ink);opacity:.55;transition:opacity .6s}
+.rec .hint,.rec #ctl{display:none}
+.cursor{display:inline-block;width:.5em;height:.9em;background:currentColor;vertical-align:-.08em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@keyframes orbit{to{offset-distance:100%}}
+.dot{offset-rotate:0deg;animation:orbit var(--t) linear infinite;animation-delay:var(--o)}
+body.still *{transition:none!important}
+@media (prefers-reduced-motion:reduce){.r,.stamp,.bars2 .t b,.scene{transition:none!important}.dot{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage"><div id="frame">
+  <div id="bars"></div>
+  <div id="brand"><span id="who">Claude Wrapped</span><button id="ctl" aria-label="Pause">Pause</button></div>
+  <div id="scenes"></div>
+  <div class="hint" id="hint">Tap to go on · hold to pause</div>
+</div></div>
+<script>window.WRAPPED=/*__DATA__*/{"year":2026,"generated":"2026-12-08","owner_label":"my setup","birth":{"date":"2025-12-24"},"days_together":349,"totals":{"sessions":5278,"subagent_sessions":1900,"human_prompts":31000,"tool_calls":210000,"bash_commands":61000,"files_edited_unique":4800,"output_tokens":52000000,"interruptions":1400,"compactions":610,"active_days":260,"longest_streak_days":61,"projects":104},"by_month":[{"month":"2026-01","sessions":20},{"month":"2026-02","sessions":45},{"month":"2026-03","sessions":120},{"month":"2026-04","sessions":160},{"month":"2026-05","sessions":300},{"month":"2026-06","sessions":420},{"month":"2026-07","sessions":610},{"month":"2026-08","sessions":700},{"month":"2026-09","sessions":820},{"month":"2026-10","sessions":900},{"month":"2026-11","sessions":980},{"month":"2026-12","sessions":303}],"by_hour":[300,260,200,120,60,30,20,40,90,180,260,300,320,330,340,360,380,400,420,450,480,500,470,390],"peak_hour":21,"night_owl_share":0.12,"short_prompts":[{"text":"yes","count":420},{"text":"continue","count":300},{"text":"lets go","count":190},{"text":"how much longer","count":60},{"text":"do it","count":55},{"text":"run it","count":40},{"text":"what does the plan say","count":12}],"memory":{"count":471,"by_type":{"feedback":216,"project":160,"reference":55,"user":40}},"top_tools":[{"name":"Bash","count":61000},{"name":"Read","count":48000},{"name":"Edit","count":30000},{"name":"Grep","count":9000},{"name":"Write","count":8000},{"name":"Agent","count":5000}],"models":[{"id":"claude-sonnet-4-5","first":"2026-01-02","last":"2026-05-01","messages":1000},{"id":"claude-opus-5-5","first":"2026-06-01","last":"2026-12-08","messages":9000}],"coworkers":{"codex":{"sessions":280,"first":"2026-06-10"},"gemini":{"sessions":40,"first":"2026-11-20"},"lanes_done":150},"config":{"skills":81,"agents":15,"hooks_registered":15,"commits":186,"first_commit":"2026-10-22"},"top_projects":[],"top_skills":[{"name":"Brainstorming","count":40},{"name":"Writing plans","count":31},{"name":"Code review","count":22}],"archetype":{"name":"The Night-Shift Conductor","line":"Sample data. Run the wrapped skill to fill in your own."},"share_url":"https://gist.github.com/","copy":{}}/*__END__*/;</script>
+<script>
+{
+/* #frames: a paused clock the recorder advances one video frame at a time, so the video is smooth. */
+const FR = location.hash === '#frames';
+if (FR) {
+  let FT = 0, q = []; const timers = [], seen = new Map();
+  Object.defineProperty(performance, 'now', {value: () => FT, configurable: true});
+  window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
+  window.setTimeout = (fn, ms = 0) => { timers.push({at: FT + ms, fn}); return timers.length; };
+  window.__step = ms => {
+    FT += ms;
+    for (let i = 0; i < timers.length; i++) { const t = timers[i]; if (t && t.at <= FT) { timers[i] = null; t.fn(); } }
+    const cbs = q; q = []; cbs.forEach(cb => cb(FT));
+    for (const a of document.getAnimations()) { if (!seen.has(a)) { seen.set(a, FT); a.pause(); } a.currentTime = FT - seen.get(a); }
+    return window.__wrappedDone === true;
+  };
+}
+const D = window.WRAPPED;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const C = D.copy || {};
+const T = D.totals || {};
+const jump = /^#scene-(\d+)$/.exec(location.hash);
+const reduce = !!jump || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rec = location.hash === '#record' || FR;
+if (rec) document.body.classList.add('rec');
+const DS = rec ? .62 : 1;
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pd = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const longDate = s => { const t = pd(s); return MON[t.getMonth()] + ' ' + t.getDate() + ', ' + t.getFullYear(); };
+const hourLabel = h => (h % 12 || 12) + (h < 12 ? ' a.m.' : ' p.m.');
+const big = (n, size, acc) => `<div class="big${acc ? ' acc' : ''}" style="font-size:${size}cqw" data-count="${Number(n) || 0}">0</div>`;
+const prettyModel = id => {
+  let s = String(id).replace(/^claude-/, '').replace(/-\d{8}$/, '');
+  const parts = s.split('-'); const name = parts.shift() || s;
+  return name.charAt(0).toUpperCase() + name.slice(1) + (parts.length ? ' ' + parts.join('.') : '');
+};
+const hourly = D.by_hour || [];
+const peak = D.peak_hour ?? hourly.indexOf(Math.max(...hourly));
+const mem = D.memory || {count: 0, by_type: {}};
+const MEMC = {feedback: '#FF8A65', project: '#7FD1B9', user: '#FFD84D', reference: '#9DB4FF'};
+const MEML = {feedback: 'corrections', project: 'project notes', user: 'about you', reference: 'pointers'};
+const models = (D.models || []).filter(m => /^claude-/.test(m.id) && (m.messages || 0) > 20);
+const cw = D.coworkers || {};
+const cfg = D.config || {};
+
+/* Each scene: colours, duration (ms), markup and an optional drawing hook. */
+const S = [];
+S.push({bg:'#D97757', ink:'#1A1410', acc:'#FFF4E8', dur:5200, html:() => `
+  <div class="k r" style="--d:200">${esc(C.intro_kicker || 'From ' + (D.owner_label || 'my setup') + ', to you')}</div>
+  <div class="mid"></div>
+  <div class="big r" style="font-size:34cqw;--d:500">${esc(D.year)}</div>
+  <div class="h r" style="--d:900;margin-top:2cqw">${esc(C.intro_title || 'Our year, wrapped.')}<span class="cursor"></span></div>
+  <div class="p r" style="--d:1300;margin-top:4cqw">${esc(C.intro_line || 'I kept notes. Here is what we did.')}</div>`});
+S.push({bg:'#123B2E', ink:'#EEF6EA', acc:'#B8F2A0', dur:7000, html:() => `
+  <div class="k r">${esc(C.met_kicker || 'We met on')}</div>
+  <div class="h r acc" style="--d:200">${esc(longDate(D.birth?.date))}</div>
+  <div class="fig r" style="--d:400"><svg id="ring"></svg></div>
+  <div class="row r" style="--d:600">${big(D.days_together, 20, 0)}<div class="p">days together</div></div>
+  <div class="p r" style="--d:900;margin-top:2cqw">${esc(C.met_line || `We worked on ${fmt(T.active_days || 0)} of them. Longest streak: ${fmt(T.longest_streak_days || 0)} days in a row.`)}</div>`,
+  draw: drawRing});
+S.push({bg:'#2340D8', ink:'#FFFFFF', acc:'#FFD84D', dur:7000, html:() => `
+  <div class="k r">${esc(C.vol_kicker || 'You opened')}</div>
+  ${big(T.sessions, 24, 1)}
+  <div class="h r" style="--d:300">sessions with me</div>
+  <div class="fig r" style="--d:500"><svg id="grow"></svg></div>
+  <div class="p r" style="--d:900">${esc(C.vol_line || `and typed ${fmt(T.human_prompts || 0)} prompts. I sent back ${fmt((T.output_tokens || 0) / 1e6)} million tokens.`)}</div>`,
+  draw: drawGrowth});
+S.push({bg:'#0F1115', ink:'#F4EFE6', acc:'#FF6B4A', dur:7000, html:() => `
+  <div class="k r">${esc(C.clock_kicker || 'Your favourite time to build')}</div>
+  <div class="big r acc" style="font-size:19cqw;--d:200">${esc(hourLabel(peak))}</div>
+  <div class="fig r" style="--d:400"><svg id="clock"></svg></div>
+  <div class="p r" style="--d:800">${esc(C.clock_line || `${Math.round((D.night_owl_share || 0) * 100)}% of your prompts came between midnight and 5 a.m.`)}</div>`,
+  draw: drawClock});
+S.push({bg:'#FFD84D', ink:'#16130A', acc:'#2340D8', dur:6500, html:() => `
+  <div class="k r">${esc(C.words_kicker || 'The words you said to me most')}</div>
+  <div class="stamps">${(D.short_prompts || []).slice(0, 9).map((w, i, a) => {
+    const f = Math.min(5 + 8 * Math.sqrt(w.count / a[0].count), 74 / (w.text.length * .62 + 2.4));
+    return `<span class="stamp" style="font-size:${f.toFixed(1)}cqw;--d:${300 + i * 260};--rot:${((i * 37) % 11) - 5}deg">${esc(w.text)}<small>${fmt(w.count)}</small></span>`;
+  }).join('')}</div>
+  <div class="p r" style="--d:2800">${esc(C.words_line || 'Short, clear and impatient. I like it.')}</div>`});
+S.push({bg:'#FF6B4A', ink:'#1C0E09', acc:'#FFF1EA', dur:6000, html:() => `
+  <div class="k r">${esc(C.stop_kicker || 'You stopped me mid-sentence')}</div>
+  <div class="mid"></div>
+  ${big(T.interruptions, 30, 0)}
+  <div class="h r" style="--d:300">times</div>
+  <div class="p r" style="--d:900;margin-top:5cqw">${esc(C.stop_line || 'Fair. You usually knew where I was going before I did.')}</div>
+  <div class="mid"></div>
+  <div class="p r" style="--d:1500">${esc(C.compact_line || `My memory filled up ${fmt(T.compactions || 0)} times. I wrote a handoff and kept going.`)}</div>`});
+S.push({bg:'#2B1630', ink:'#FBEFF6', acc:'#FF8A65', dur:9000, html:() => `
+  <div class="k r">${esc(C.mem_kicker || 'Things I remember about you')}</div>
+  <div class="row r" style="--d:200">${big(mem.count, 22, 0)}<div class="p">memories</div></div>
+  <div class="fig" id="memfig"><svg id="mem"></svg><div class="tip" id="tip"></div></div>
+  <div class="legend r" style="--d:600">${Object.entries(mem.by_type || {}).sort((a, b) => b[1] - a[1]).map(([t, n]) =>
+    `<button type="button" data-t="${esc(t)}" aria-pressed="false"><i style="background:${MEMC[t] || '#ccc'}"></i>${fmt(n)} ${esc(MEML[t] || t)}</button>`).join('')}</div>
+  <div class="p r" style="--d:900;margin-top:3cqw">${esc(C.mem_line || `${fmt(mem.by_type?.feedback || 0)} of them are corrections you gave me. I read them before I start work.`)}</div>`,
+  draw: drawMemory});
+S.push({bg:'#F6F4EE', ink:'#121212', acc:'#2340D8', dur:7000, html:() => `
+  <div class="k r">${esc(C.tools_kicker || 'For you, I ran')}</div>
+  ${big(T.bash_commands, 21, 1)}
+  <div class="h r" style="--d:300">commands</div>
+  <div class="bars2">${(D.top_tools || []).slice(0, 6).map((t, i, a) =>
+    `<div class="b r" style="--d:${500 + i * 140}"><span>${esc(t.name)}</span><span class="t"><b data-w="${(t.count / a[0].count * 100).toFixed(1)}" style="--d:${600 + i * 140}"></b></span><span class="v">${fmt(t.count)}</span></div>`).join('')}</div>
+  <div class="mid"></div>
+  <div class="p r" style="--d:1500">${esc(C.tools_line || `${fmt(T.tool_calls || 0)} tool calls in all, across ${fmt(T.files_edited_unique || 0)} files I edited.`)}</div>`});
+S.push({bg:'#0E1A24', ink:'#EAF2F7', acc:'#D97757', dur:8000, html:() => `
+  <div class="k r">${esc(C.cw_kicker || 'This year you hired me')}</div>
+  <div class="h r" style="--d:200">two coworkers.</div>
+  <div class="fig r" style="--d:400"><svg id="orbit"></svg></div>
+  <div class="grid2">
+    <div class="tile r" style="--d:700"><div class="p">Codex</div><div class="sm">since ${esc(cw.codex?.first ? longDate(cw.codex.first) : '—')}</div><div class="big" style="font-size:9cqw;margin-top:2cqw" data-count="${cw.codex?.sessions || 0}">0</div><div class="sm">sessions</div></div>
+    <div class="tile r" style="--d:850"><div class="p">Gemini</div><div class="sm">since ${esc(cw.gemini?.first ? longDate(cw.gemini.first) : '—')}</div><div class="big" style="font-size:9cqw;margin-top:2cqw" data-count="${cw.gemini?.sessions || 0}">0</div><div class="sm">${esc(cw.gemini?.unit || 'sessions')}</div></div>
+  </div>
+  <div class="p r" style="--d:1200;margin-top:3cqw">${esc(C.cw_line || `I plan, they build, and I check their work. ${fmt(cw.lanes_done || 0)} jobs handed off and finished.`)}</div>`,
+  draw: drawOrbit});
+S.push({bg:'#C9F0E1', ink:'#0B2B22', acc:'#0B2B22', dur:6500, html:() => `
+  <div class="k r">${esc(C.models_kicker || 'You ran me on')}</div>
+  ${big(models.length, 30, 0)}
+  <div class="h r" style="--d:300">${esc(C.models_title || 'different models')}</div>
+  <div class="fig r" style="--d:500"><svg id="models"></svg></div>
+  <div class="p r" style="--d:900">${esc(C.models_line || 'Same notes, same rules. Each one picked up where the last left off.')}</div>`,
+  draw: drawModels});
+S.push({bg:'#8E3B24', ink:'#FFEDE3', acc:'#FFD3BF', dur:7000, html:() => `
+  <div class="k r">${esc(C.cfg_kicker || 'You kept upgrading me')}</div>
+  ${big(cfg.commits, 28, 0)}
+  <div class="h r" style="--d:300">changes to my setup</div>
+  <div class="grid2">
+    ${[['skills', cfg.skills], ['hooks', cfg.hooks_registered], ['agents', cfg.agents], ['subagent runs', T.subagent_sessions]].map(([l, n], i) =>
+      `<div class="tile r" style="--d:${500 + i * 150}"><div class="big" data-count="${n || 0}">0</div><div class="sm">${esc(l)}</div></div>`).join('')}
+  </div>
+  <div class="mid"></div>
+  <div class="p r" style="--d:1300">${esc(C.cfg_line || 'New skills, new rules and two new coworkers. I am a different assistant than I was in January.')}</div>`});
+S.push({bg:'#FFFFFF', ink:'#111111', acc:'#FF6B4A', dur:6500, when:() => (D.top_skills || []).length > 2, html:() => `
+  <div class="k r">${esc(C.skills_kicker || 'Your most-used skills')}</div>
+  <div class="h r" style="--d:200">${esc(C.skills_title || 'Your go-to moves')}</div>
+  <div class="bars2 tall">${(D.top_skills || []).slice(0, 6).map((p, i, a) =>
+    `<div class="b r" style="--d:${400 + i * 140}"><span>${esc(p.name)}</span><span class="t"><b data-w="${(p.count / a[0].count * 100).toFixed(1)}" style="--d:${500 + i * 140}"></b></span><span class="v">${fmt(p.count)}</span></div>`).join('')}</div>
+  <div class="mid"></div>
+  <div class="p r" style="--d:1300">${esc(C.skills_line || 'Times each skill was run.')}</div>`});
+S.push({bg:'#141414', ink:'#F6F1EA', acc:'#D97757', dur:6500, html:() => `
+  <div class="k r">${esc(C.arch_kicker || 'Your builder type')}</div>
+  <div class="mid"></div>
+  <div class="big r acc" style="font-size:15cqw;--d:400;text-wrap:balance">${esc(D.archetype?.name || 'The Builder')}</div>
+  <div class="p r" style="--d:1000;margin-top:5cqw">${esc(D.archetype?.line || '')}</div>
+  <div class="mid"></div>`});
+S.push({bg:'#D97757', ink:'#1A1410', acc:'#1A1410', dur:12000, html:() => `
+  <div class="k r">${esc(D.year)} wrapped</div>
+  <div class="card r" style="--d:200">
+    <div class="arch">${esc(D.archetype?.name || '')}</div>
+    <div class="cg">
+      <div><b>${fmt(D.days_together || 0)}</b><span>days together</span></div>
+      <div><b>${fmt(T.sessions || 0)}</b><span>sessions</span></div>
+      <div><b>${fmt(T.human_prompts || 0)}</b><span>prompts</span></div>
+      <div><b>${fmt(mem.count || 0)}</b><span>memories</span></div>
+      <div><b>${fmt(T.bash_commands || 0)}</b><span>commands</span></div>
+      <div><b>${esc(hourLabel(peak))}</b><span>peak hour</span></div>
+    </div>
+    <div style="font-size:3.2cqw;font-weight:600">Top word: <span style="color:#C4572F">${esc(D.short_prompts?.[0]?.text || '')}</span> · Coworkers: Codex, Gemini</div>
+  </div>
+  <div class="btns r" style="--d:600">
+    <button type="button" id="replay">Replay</button>
+    <button type="button" class="ghost" id="copy">Copy my stats</button>
+    ${D.share_url ? `<a class="ghost" href="${esc(D.share_url)}" target="_blank" rel="noopener">Make your own</a>` : ''}
+  </div>
+  <div class="mid"></div>
+  <div class="sm r" style="--d:900">${esc(C.outro || 'Made by my setup from its own logs. Numbers counted, not guessed.')}</div>`});
+
+for (let i = S.length - 1; i >= 0; i--) if (S[i].when && !S[i].when()) S.splice(i, 1);
+/* ---------- drawings ---------- */
+const svgOf = id => document.getElementById(id);
+const anim = (ms, f) => { if (reduce) { f(1); return; } const t0 = performance.now(); const tick = t => { const k = Math.min(1, (t - t0) / ms); f(1 - (1 - k) ** 3); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
+
+function drawRing() {
+  const s = svgOf('ring'); const W = s.clientWidth, H = s.clientHeight; const R = Math.min(W, H) / 2 - 8; const cx = W / 2, cy = H / 2;
+  const n = 365, days = Math.min(n, D.days_together || 0); const birth = pd(D.birth?.date);
+  const act = new Set(D.active_dates || []);
+  const key = i => { const t = new Date(birth); t.setDate(t.getDate() + i); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+  let h = '';
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 - Math.PI / 2; const on = i < days; const lit = on && (!act.size || act.has(key(i)));
+    const r0 = R * (lit ? .72 : .82), r1 = R;
+    h += `<line data-i="${i}" x1="${cx + r0 * Math.cos(a)}" y1="${cy + r0 * Math.sin(a)}" x2="${cx + r1 * Math.cos(a)}" y2="${cy + r1 * Math.sin(a)}" stroke="${lit ? 'var(--sacc)' : 'currentColor'}" stroke-opacity="${on ? (lit ? 1 : .35) : .12}" stroke-width="${Math.max(1.2, R * .012)}" stroke-linecap="round" style="opacity:0"/>`;
+  }
+  h += `<text x="${cx}" y="${cy - R * .06}" text-anchor="middle" font-size="${R * .14}" font-weight="700">${esc(MON[birth.getMonth()])} ${birth.getDate()}</text><text x="${cx}" y="${cy + R * .14}" text-anchor="middle" font-size="${R * .09}" opacity=".7">one ring, one year</text>`;
+  s.innerHTML = h; const L = s.querySelectorAll('line');
+  anim(2600, k => { const m = Math.floor(k * n); for (let i = 0; i < m; i++) L[i].style.opacity = 1; });
+}
+function drawGrowth() {
+  const s = svgOf('grow'); const W = s.clientWidth, H = s.clientHeight; const U = Math.max(1, W / 400); const M = D.by_month || []; if (!M.length) return;
+  const val = m => m.value ?? m.sessions; const max = Math.max(...M.map(val)); const pad = 6; const gx = 18 * U; const x = i => gx + (i / (M.length - 1)) * (W - 2 * gx); const y = v => H - 22 * U - (v / max) * (H - 70 * U);
+  let p = `M${x(0)} ${H - 22 * U}`; M.forEach((m, i) => { p += ` L${x(i)} ${y(val(m))}`; }); p += ` L${x(M.length - 1)} ${H - 22 * U} Z`;
+  const top = M.reduce((a, m, i) => val(m) > val(M[a]) ? i : a, 0);
+  s.innerHTML = `<defs><clipPath id="gc"><rect id="gcr" x="0" y="0" width="0" height="${H}"/></clipPath></defs>
+    <g clip-path="url(#gc)"><path d="${p}" fill="var(--sacc)" opacity=".95"/>${M.map((m, i) => `<line x1="${x(i)}" x2="${x(i)}" y1="${y(val(m))}" y2="${H - 22 * U}" stroke="var(--sbg)" stroke-opacity=".25"/>`).join('')}</g>
+    ${M.map((m, i) => (M.length <= 12 || i % 2 === 0) ? `<text x="${x(i)}" y="${H - 4 * U}" text-anchor="middle" font-size="${12*U}" opacity=".75">${esc(MON[+m.month.slice(5) - 1].slice(0, M.length > 8 ? 1 : 3))}</text>` : '').join('')}
+    <g id="gpk" style="opacity:0;transition:opacity .4s"><circle cx="${x(top)}" cy="${y(val(M[top]))}" r="${6*U}" fill="var(--sink)"/><text x="${Math.min(W - pad - 60 * U, x(top))}" y="${y(val(M[top])) - 14 * U}" text-anchor="middle" font-size="${15*U}" font-weight="700">${esc(MON[+M[top].month.slice(5) - 1])}: ${fmt(val(M[top]))} ${esc(C.vol_unit || "")}</text></g>`;
+  const r = s.querySelector('#gcr'); anim(2200, k => { r.setAttribute('width', W * k); if (k >= 1) s.querySelector('#gpk').style.opacity = 1; });
+}
+function drawClock() {
+  const s = svgOf('clock'); const W = s.clientWidth, H = s.clientHeight; const U = Math.max(1, W / 400); const R = Math.min(W, H) / 2 - 18; const cx = W / 2, cy = H / 2;
+  const max = Math.max(...hourly, 1); const r0 = R * .32;
+  let h = `<circle cx="${cx}" cy="${cy}" r="${r0 - 6}" fill="none" stroke="currentColor" stroke-opacity=".25"/>`;
+  hourly.forEach((v, i) => {
+    const a = i / 24 * Math.PI * 2 - Math.PI / 2; const len = (R - r0) * (v / max);
+    h += `<line class="hb" data-l="${len}" data-a="${a}" x1="${cx + r0 * Math.cos(a)}" y1="${cy + r0 * Math.sin(a)}" x2="${cx + r0 * Math.cos(a)}" y2="${cy + r0 * Math.sin(a)}" stroke="${i === peak ? 'var(--sacc)' : 'currentColor'}" stroke-opacity="${i === peak ? 1 : .55}" stroke-width="${R * .07}" stroke-linecap="round"><title>${esc(hourLabel(i))}: ${fmt(v)} prompts</title></line>`;
+  });
+  [[0, '12a'], [6, '6a'], [12, '12p'], [18, '6p']].forEach(([i, t]) => { const a = i / 24 * Math.PI * 2 - Math.PI / 2; h += `<text x="${cx + (r0 - 20 * U) * Math.cos(a)}" y="${cy + (r0 - 20 * U) * Math.sin(a) + 4 * U}" text-anchor="middle" font-size="${12*U}" opacity=".7">${t}</text>`; });
+  s.innerHTML = h; const B = [...s.querySelectorAll('.hb')];
+  anim(1800, k => B.forEach(b => { const a = +b.dataset.a, l = +b.dataset.l * k; b.setAttribute('x2', cx + (r0 + l) * Math.cos(a)); b.setAttribute('y2', cy + (r0 + l) * Math.sin(a)); }));
+}
+let memSel = null;
+function drawMemory() {
+  const s = svgOf('mem'); const W = s.clientWidth, H = s.clientHeight; const n = mem.count || 0; if (!n) return;
+  const types = Object.entries(mem.by_type || {}).sort((a, b) => b[1] - a[1]); const seq = []; types.forEach(([t, c]) => { for (let i = 0; i < c; i++) seq.push(t); }); while (seq.length < n) seq.push('other');
+  const R = Math.min(W, H) / 2 - 6; const c = R / Math.sqrt(n); const dr = Math.max(1.6, c * .42);
+  let h = '';
+  for (let i = 0; i < n; i++) { const r = c * Math.sqrt(i + .5), a = i * 2.39996; const t = seq[i];
+    h += `<circle data-t="${esc(t)}" cx="${W / 2 + r * Math.cos(a)}" cy="${H / 2 + r * Math.sin(a)}" r="${dr}" fill="${MEMC[t] || '#bbb'}" style="opacity:0;transition:opacity .3s"/>`; }
+  s.innerHTML = h; const P = s.querySelectorAll('circle');
+  anim(2400, k => { const m = Math.floor(k * n); for (let i = 0; i < m; i++) P[i].style.opacity = memSel && P[i].dataset.t !== memSel ? .15 : 1; });
+}
+function memFocus(t) {
+  memSel = memSel === t ? null : t;
+  document.querySelectorAll('#mem circle').forEach(p => p.style.opacity = memSel && p.dataset.t !== memSel ? .15 : 1);
+  document.querySelectorAll('.legend button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === memSel));
+}
+function drawOrbit() {
+  const s = svgOf('orbit'); const W = s.clientWidth, H = s.clientHeight; const cx = W / 2, cy = H / 2; const R = Math.min(W, H) * .2;
+  const A = {x: cx, y: cy - R * .55}, B = {x: cx - R * 1.7, y: cy + R * .75}, G = {x: cx + R * 1.7, y: cy + R * .75};
+  const path = (p, q) => `M${p.x} ${p.y} Q${(p.x + q.x) / 2} ${Math.min(p.y, q.y) - R * .9} ${q.x} ${q.y} Q${(p.x + q.x) / 2} ${Math.max(p.y, q.y) + R * .5} ${p.x} ${p.y}`;
+  const pb = path(A, B), pg = path(A, G);
+  let h = `<path d="${pb}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 6"/><path d="${pg}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 6"/>`;
+  s.innerHTML = h;
+  const f = s.parentElement; f.querySelectorAll('.dot,.orb').forEach(e => e.remove());
+  const dots = Math.min(14, Math.max(4, Math.round((cw.lanes_done || 8) / 12)));
+  for (let i = 0; i < dots; i++) { const d = document.createElement('i'); d.className = 'dot'; const g = i % 2 ? pg : pb;
+    d.style.cssText = `position:absolute;left:0;top:0;width:1.4cqw;height:1.4cqw;border-radius:50%;background:${i % 2 ? '#7FB8FF' : '#F2F2F2'};offset-path:path('${g}');--t:${3.6 + (i % 3) * .5}s;--o:${-i * .7}s`; f.appendChild(d); }
+  [[A, '#D97757', 'Claude', 1.15], [B, '#F2F2F2', 'Codex', .85], [G, '#7FB8FF', 'Gemini', .85]].forEach(([p, col, name, k]) => {
+    const o = document.createElement('div'); o.className = 'orb';
+    o.style.cssText = `position:absolute;left:${p.x}px;top:${p.y}px;width:${R * .9 * k}px;height:${R * .9 * k}px;margin:${-R * .45 * k}px 0 0 ${-R * .45 * k}px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,transparent 45%),${col};box-shadow:0 0 ${R * .6}px ${col}66;display:grid;place-items:center;color:#111;font-weight:800;font-size:2.8cqw`;
+    o.textContent = name; f.appendChild(o); });
+}
+function drawModels() {
+  const s = svgOf('models'); const W = s.clientWidth, H = s.clientHeight; const U = Math.max(1, W / 400); if (!models.length) return;
+  const y0 = pd(models.reduce((a, m) => m.first < a ? m.first : a, models[0].first).slice(0, 7) + '-01'); const y1 = pd(models.reduce((a, m) => m.last > a ? m.last : a, models[0].last)); const span = Math.max(1, y1 - y0); const L = 26 * U, Rm = 26 * U;
+  const X = t => L + Math.max(0, Math.min(1, (pd(t) - y0) / span)) * (W - L - Rm);
+  const rows = models.slice().sort((a, b) => a.first < b.first ? -1 : 1).slice(-7); const rh = Math.min(46 * U, (H - 30) / rows.length); const top = Math.max(6, (H - 24 - rows.length * rh) / 2);
+  let h = ''; for (let t = new Date(y0); t <= y1; t.setMonth(t.getMonth() + 1)) h += `<text x="${X(t.getFullYear() + '-' + (t.getMonth() + 1) + '-1')}" y="${H - 4 * U}" text-anchor="start" font-size="${13*U}" opacity=".75">${MON[t.getMonth()]}</text>`;
+  rows.forEach((m, i) => { const y = top + i * rh; const x0 = X(m.first), x1 = Math.max(X(m.last), x0 + 8); const lab = prettyModel(m.id);
+    const right = x1 + 8 + lab.length * 7.5 * U < W;
+    h += `<rect class="mb" x="${x0}" y="${y}" width="0" data-w="${x1 - x0}" height="${rh * .62}" rx="${rh * .31}" fill="currentColor" fill-opacity="${.35 + .65 * (i + 1) / rows.length}"/>
+      <text x="${right ? x1 + 8 : x0 - 8}" y="${y + rh * .45}" text-anchor="${right ? 'start' : 'end'}" font-size="${13*U}" font-weight="700">${esc(lab)}</text>`; });
+  s.innerHTML = h; const B = s.querySelectorAll('.mb'); anim(1600, k => B.forEach(b => b.setAttribute('width', +b.dataset.w * k)));
+}
+
+/* ---------- player ---------- */
+const root = document.getElementById('scenes'), bars = document.getElementById('bars'), stage = document.getElementById('stage');
+root.innerHTML = S.map((sc, i) => `<section class="scene" data-i="${i}" style="--sbg:${sc.bg};--sink:${sc.ink};--sacc:${sc.acc}"><div class="grain"></div>${sc.html()}</section>`).join('');
+bars.innerHTML = S.map(() => '<i><b></b></i>').join('');
+const secs = [...root.children], fills = [...bars.querySelectorAll('b')];
+let cur = -1, t0 = 0, elapsed = 0, paused = false, raf = 0;
+function fit(el) {
+  el.querySelectorAll('.big').forEach(b => {
+    const box = b.parentElement.clientWidth * (b.closest('.row') ? .62 : 1); if (!box) return;
+    const keep = b.textContent; if (b.dataset.count) b.textContent = fmt(+b.dataset.count);
+    if (b.dataset.fs === undefined) b.dataset.fs = b.style.fontSize; b.style.fontSize = b.dataset.fs; let fs = parseFloat(getComputedStyle(b).fontSize);
+    const sp = document.createElement('span'); sp.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
+    const widest = () => { b.appendChild(sp); let w = 0; for (const word of b.firstChild.textContent.split(/\s+/)) { sp.textContent = word; w = Math.max(w, sp.offsetWidth); } sp.remove(); return w; };
+    for (let g = 0; g < 30 && widest() > box; g++) { fs *= .93; b.style.fontSize = fs + 'px'; }
+    if (b.dataset.count) b.textContent = keep;
+  });
+}
+function countUp(el) { el.querySelectorAll('[data-count]').forEach(n => { const v = +n.dataset.count; anim(1500, k => n.textContent = fmt(v * k)); }); }
+function go(i) {
+  i = Math.max(0, Math.min(S.length - 1, i)); if (cur >= 0) secs[cur].classList.remove('on');
+  cur = i; const sc = S[i], el = secs[i];
+  stage.style.setProperty('--bg', sc.bg); document.getElementById('frame').style.setProperty('--ink', sc.ink);
+  document.getElementById('frame').style.setProperty('--bg', sc.bg);
+  fills.forEach((f, j) => f.style.width = j < i ? '100%' : '0');
+  el.querySelectorAll('.bars2 .t b').forEach(b => b.style.width = '0');
+  void el.offsetWidth; el.classList.add('on'); fit(el);
+  requestAnimationFrame(() => { el.querySelectorAll('.bars2 .t b').forEach(b => b.style.width = b.dataset.w + '%'); });
+  countUp(el); if (sc.draw) setTimeout(sc.draw, 350);
+  elapsed = 0; t0 = performance.now();
+  if (i === S.length - 1 && rec) setTimeout(() => window.__wrappedDone = true, 5200);
+}
+function loop(t) {
+  if (!paused) { const sc = S[cur]; const k = Math.min(1, (elapsed + t - t0) / (sc.dur * DS)); fills[cur].style.width = (k * 100) + '%';
+    if (k >= 1 && cur < S.length - 1) go(cur + 1); }
+  raf = requestAnimationFrame(loop);
+}
+function setPause(p) { if (p === paused) return; if (p) elapsed += performance.now() - t0; else t0 = performance.now(); paused = p; const b = document.getElementById('ctl'); b.textContent = p ? 'Play' : 'Pause'; b.setAttribute('aria-label', p ? 'Play' : 'Pause'); }
+let downAt = 0, held = false, ht = 0;
+const frame = document.getElementById('frame');
+frame.addEventListener('pointerdown', e => { if (e.target.closest('button,a')) return; downAt = performance.now(); held = false; ht = setTimeout(() => { held = true; setPause(true); }, 260); });
+frame.addEventListener('pointerup', e => { if (e.target.closest('button,a')) return; clearTimeout(ht); if (held) { setPause(false); return; }
+  const r = frame.getBoundingClientRect(); go(e.clientX - r.left < r.width * .3 ? cur - 1 : cur + 1); document.getElementById('hint').style.opacity = 0; });
+frame.addEventListener('pointerleave', () => { clearTimeout(ht); if (held) { held = false; setPause(false); } });
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(cur + 1); else if (e.key === 'ArrowLeft') go(cur - 1); else if (e.key === ' ') { e.preventDefault(); setPause(!paused); } });
+document.getElementById('ctl').addEventListener('click', () => setPause(!paused));
+root.addEventListener('click', e => {
+  const lb = e.target.closest('.legend button'); if (lb) { memFocus(lb.dataset.t); return; }
+  if (e.target.closest('#replay')) { go(0); setPause(false); return; }
+  if (e.target.closest('#copy')) { const txt = `My ${D.year} with Claude: ${fmt(D.days_together)} days, ${fmt(T.sessions)} sessions, ${fmt(T.human_prompts)} prompts, ${fmt(mem.count)} memories, ${fmt(T.bash_commands)} commands. Peak hour ${hourLabel(peak)}. Builder type: ${D.archetype?.name || ''}.${D.share_url ? ' Make yours: ' + D.share_url : ''}`;
+    const b = e.target.closest('#copy'); navigator.clipboard?.writeText(txt).then(() => b.textContent = 'Copied', () => b.textContent = 'Copy blocked'); }
+});
+const mf = document.getElementById('memfig'), tip = document.getElementById('tip');
+mf.addEventListener('pointermove', e => { const c = e.target.closest('circle'); if (!c) { tip.style.opacity = 0; return; } const r = mf.getBoundingClientRect(); const t = c.dataset.t;
+  tip.textContent = `${fmt(mem.by_type?.[t] || 0)} ${MEML[t] || t}`; tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top) + 'px'; tip.style.opacity = 1; });
+mf.addEventListener('pointerleave', () => tip.style.opacity = 0);
+const ro = new ResizeObserver(() => { if (cur >= 0 && S[cur].draw) S[cur].draw(); }); ro.observe(frame);
+const start = () => { window.__ready = true; go(jump ? +jump[1] : 0); if (jump) { setPause(true); document.body.classList.add('rec', 'still'); } raf = requestAnimationFrame(loop); };
+(document.fonts?.ready || Promise.resolve()).then(start);
+}
+</script>
+</body>
+</html>

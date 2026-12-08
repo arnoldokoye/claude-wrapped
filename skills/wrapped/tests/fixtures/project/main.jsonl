@@ -1,0 +1,15 @@
+{"type":"user","sessionId":"main","uuid":"u1","cwd":"/example/demo","timestamp":"2026-01-05T01:00:00Z","message":{"content":"Please go!"}}
+{"type":"user","sessionId":"main","uuid":"u2","cwd":"/example/demo","timestamp":"2026-01-05T01:01:00Z","message":{"content":[{"type":"text","text":"please"},{"type":"text","text":"go"}]}}
+{"type":"user","sessionId":"main","uuid":"u3","cwd":"/example/demo","timestamp":"2026-01-05T01:02:00Z","message":{"content":"PLEASE go."}}
+{"type":"user","sessionId":"main","uuid":"u4","timestamp":"2026-01-05T01:05:00Z","message":{"content":"Thanks, let’s go?"}}
+{"type":"user","sessionId":"main","uuid":"meta","timestamp":"2026-01-05T01:06:00Z","isMeta":true,"message":{"content":"Test meta text"}}
+{"type":"user","sessionId":"main","uuid":"wrapper","timestamp":"2026-01-05T01:07:00Z","message":{"content":"<command-name>/compact</command-name>"}}
+{"type":"user","sessionId":"main","uuid":"reminder","timestamp":"2026-01-05T01:07:30Z","message":{"content":[{"type":"text","text":"<system-reminder>Continue.</system-reminder>"}]}}
+{"type":"user","sessionId":"main","uuid":"result","timestamp":"2026-01-05T01:08:00Z","message":{"content":[{"type":"tool_result","content":"[Request interrupted by user]"},{"type":"text","text":"do not count"}]}}
+{"type":"user","sessionId":"main","uuid":"interrupt","timestamp":"2026-01-05T01:10:00Z","message":{"content":[{"type":"text","text":"[Request interrupted by user for tool use]"}]}}
+{"type":"user","sessionId":"main","uuid":"compact-1","timestamp":"2026-01-05T01:11:00Z","isCompactSummary":true,"message":{"content":"Private historical recap."}}
+{"type":"user","sessionId":"main","uuid":"compact-2","timestamp":"2026-01-05T01:12:00Z","message":{"content":"This session is being continued from a previous conversation."}}
+{"type":"assistant","sessionId":"main","uuid":"a1","timestamp":"2026-01-05T01:13:00Z","message":{"id":"msg1","model":"claude-test","usage":{"input_tokens":5,"output_tokens":20,"cache_read_input_tokens":11},"content":[{"type":"tool_use","id":"tool1","name":"Bash","input":{"command":"echo arbitrary private content"}},{"type":"tool_use","id":"tool2","name":"Read","input":{"file_path":"notes.txt"}},{"type":"tool_use","id":"tool3","name":"Skill","input":{"skill":"example-skill"}}]}}
+{"type":"assistant","sessionId":"main","uuid":"a2","timestamp":"2026-01-05T01:14:00Z","message":{"id":"msg1","model":"claude-test","usage":{"input_tokens":5,"output_tokens":24,"cache_read_input_tokens":11},"content":[{"type":"text","text":"ok"},{"type":"tool_use","id":"tool1","name":"Bash","input":{}},{"type":"tool_use","id":"tool4","name":"Task","input":{"subagent_type":"Explore"}},{"type":"tool_use","id":"tool5","name":"Edit","input":{"file_path":"notes.txt"}},{"type":"tool_use","id":"tool6","name":"Write","input":{"file_path":"/example/demo/notes.txt"}}]}}
+{"type":"assistant","sessionId":"main","uuid":"a2","timestamp":"2026-01-05T01:14:00Z","message":{"id":"msg1","model":"claude-test","content":[{"type":"tool_use","name":"Bash","input":{}}]}}
+broken row
