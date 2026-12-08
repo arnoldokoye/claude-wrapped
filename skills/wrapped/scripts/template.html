@@ -28,8 +28,9 @@ body{font:16px/1.4 Inter,system-ui,sans-serif;color:#fff;-webkit-tap-highlight-c
 #brand{position:absolute;z-index:5;top:6.5cqw;left:4cqw;right:4cqw;display:flex;justify-content:space-between;font-size:3.1cqw;font-weight:600;color:var(--ink);opacity:.85}
 #ctl{all:unset;cursor:pointer;padding:1cqw 2cqw;margin:-1cqw -2cqw;border-radius:2cqw}
 #ctl:focus-visible{outline:2px solid var(--ink)}
-.scene{position:absolute;inset:0;background:var(--sbg);color:var(--sink);padding:17cqw 7cqw 9cqw;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s .6s}
-.scene.on{opacity:1;visibility:visible;transition:opacity .6s ease}
+.scene{position:absolute;inset:0;background:var(--sbg);color:var(--sink);padding:17cqw 7cqw 9cqw;display:flex;flex-direction:column;visibility:hidden;z-index:1;clip-path:circle(0% at var(--wx,85%) var(--wy,15%));transition:clip-path .8s cubic-bezier(.7,0,.2,1),visibility 0s .8s}
+.scene.on{visibility:visible;z-index:2;clip-path:circle(150% at var(--wx,85%) var(--wy,15%));transition:clip-path .8s cubic-bezier(.7,0,.2,1)}
+.scene.prev{visibility:visible;z-index:1;clip-path:none;transition:none}
 .scene .grain{position:absolute;inset:0;pointer-events:none;opacity:.08;background-image:radial-gradient(currentColor .6px,transparent .7px);background-size:1.1cqw 1.1cqw}
 .k{font-size:4.4cqw;font-weight:600;line-height:1.2}
 .big{font-family:Archivo,Inter,sans-serif;font-stretch:125%;font-weight:900;line-height:.92;letter-spacing:-.02em}
@@ -39,6 +40,21 @@ body{font:16px/1.4 Inter,system-ui,sans-serif;color:#fff;-webkit-tap-highlight-c
 .acc{color:var(--sacc)}
 .r{opacity:0;transform:translateY(5cqw);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0)*1ms)}
 .on .r{opacity:1;transform:none}
+.pop{transform:translateY(4cqw) scale(.55);transition:opacity .35s ease,transform 1s cubic-bezier(.34,1.56,.64,1);transition-delay:calc(var(--d,0)*1ms);transform-origin:left bottom}
+.on .pop{transform:none}
+.quiz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3cqw;margin-top:8cqw}
+.quiz button{all:unset;cursor:pointer;box-sizing:border-box;min-height:44px;padding:6cqw 4cqw;border-radius:4cqw;background:color-mix(in srgb,var(--sink) 12%,transparent);font-family:Archivo,Inter,sans-serif;font-stretch:115%;font-weight:900;font-size:6.6cqw;white-space:nowrap;text-align:center;transition:background .3s,transform .5s cubic-bezier(.34,1.56,.64,1),opacity .4s}
+.quiz button:focus-visible{outline:3px solid var(--sink)}
+.quiz .right{background:var(--sacc);color:var(--sbg);transform:scale(1.06)}
+.quiz .wrong{opacity:.3}
+.chips{display:flex;flex-wrap:wrap;gap:1.8cqw;margin-top:5cqw}
+.chips span{font-size:3.4cqw;font-weight:700;padding:1.6cqw 3cqw;border-radius:99px;border:.35cqw solid color-mix(in srgb,var(--sink) 40%,transparent)}
+.bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.2cqw;margin-top:4cqw}
+.bento .t{border-radius:3.6cqw;padding:3.6cqw 3.8cqw;display:flex;flex-direction:column;gap:1.2cqw;min-height:22cqw;justify-content:flex-end}
+.bento .t b{font-family:Archivo,Inter,sans-serif;font-stretch:112%;font-weight:900;font-size:7.4cqw;line-height:1;white-space:nowrap}
+.bento .t span{font-size:3cqw;font-weight:600;opacity:.75}
+.bento .wide{grid-column:span 2;min-height:24cqw}
+.bento .wide b{white-space:normal;font-size:8cqw;color:#FF9A6B}
 .fig{position:relative;flex:1;margin:3cqw -7cqw 0;min-height:0}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 svg text{font-family:Inter,sans-serif;fill:currentColor}
@@ -85,7 +101,7 @@ svg text{font-family:Inter,sans-serif;fill:currentColor}
 @keyframes orbit{to{offset-distance:100%}}
 .dot{offset-rotate:0deg;animation:orbit var(--t) linear infinite;animation-delay:var(--o)}
 body.still *{transition:none!important}
-@media (prefers-reduced-motion:reduce){.r,.stamp,.bars2 .t b,.scene{transition:none!important}.dot{animation:none}}
+@media (prefers-reduced-motion:reduce){.scene,.pop{transition:none!important}.r,.stamp,.bars2 .t b,.scene{transition:none!important}.dot{animation:none}}
 </style>
 </head>
 <body>
@@ -127,13 +143,14 @@ const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','
 const pd = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
 const longDate = s => { const t = pd(s); return MON[t.getMonth()] + ' ' + t.getDate() + ', ' + t.getFullYear(); };
 const hourLabel = h => (h % 12 || 12) + (h < 12 ? ' a.m.' : ' p.m.');
-const big = (n, size, acc) => `<div class="big${acc ? ' acc' : ''}" style="font-size:${size}cqw" data-count="${Number(n) || 0}">0</div>`;
+const big = (n, size, acc) => `<div class="big pop r${acc ? ' acc' : ''}" style="font-size:${size}cqw;--d:850" data-count="${Number(n) || 0}">0</div>`;
 const prettyModel = id => {
   let s = String(id).replace(/^claude-/, '').replace(/-\d{8}$/, '');
   const parts = s.split('-'); const name = parts.shift() || s;
   return name.charAt(0).toUpperCase() + name.slice(1) + (parts.length ? ' ' + parts.join('.') : '');
 };
 const hourly = D.by_hour || [];
+const planRuns = (D.top_skills || []).filter(k => /plan|brainstorm/i.test(k.name)).reduce((a, k) => a + k.count, 0);
 const peak = D.peak_hour ?? hourly.indexOf(Math.max(...hourly));
 const mem = D.memory || {count: 0, by_type: {}};
 const MEMC = {feedback: '#FF8A65', project: '#7FD1B9', user: '#FFD84D', reference: '#9DB4FF'};
@@ -164,6 +181,14 @@ S.push({bg:'#2340D8', ink:'#FFFFFF', acc:'#FFD84D', dur:7000, html:() => `
   <div class="fig r" style="--d:500"><svg id="grow"></svg></div>
   <div class="p r" style="--d:900">${esc(C.vol_line || `and typed ${fmt(T.human_prompts || 0)} prompts. I sent back ${fmt((T.output_tokens || 0) / 1e6)} million tokens.`)}</div>`,
   draw: drawGrowth});
+const qOpts = [10, 15, 21].filter(h => h !== peak).slice(0, 3).concat([peak]);
+let quizPicked = null;
+S.push({bg:'#3A2BD9', ink:'#FFFFFF', acc:'#FFD84D', dur:6500, quiz:true, html:() => `
+  <div class="k r">${esc(C.quiz_kicker || 'Quick guess')}</div>
+  <div class="h r" style="--d:200">${esc(C.quiz_title || 'When do you prompt me most?')}</div>
+  <div class="quiz r" style="--d:500">${qOpts.map((h, i) => `<button type="button" data-q="${i}">${esc(hourLabel(h))}</button>`).join('')}</div>
+  <div class="mid"></div>
+  <div class="p r" id="qres" style="--d:700">Tap your guess.</div>`});
 S.push({bg:'#0F1115', ink:'#F4EFE6', acc:'#FF6B4A', dur:7000, html:() => `
   <div class="k r">${esc(C.clock_kicker || 'Your favourite time to build')}</div>
   <div class="big r acc" style="font-size:19cqw;--d:200">${esc(hourLabel(peak))}</div>
@@ -240,22 +265,20 @@ S.push({bg:'#141414', ink:'#F6F1EA', acc:'#D97757', dur:6500, html:() => `
   <div class="mid"></div>
   <div class="big r acc" style="font-size:15cqw;--d:400;text-wrap:balance">${esc(D.archetype?.name || 'The Builder')}</div>
   <div class="p r" style="--d:1000;margin-top:5cqw">${esc(D.archetype?.line || '')}</div>
+  <div class="chips r" style="--d:1500">${[`${Math.round((D.night_owl_share || 0) * 100)}% after midnight`, T.subagent_sessions ? `${fmt(T.subagent_sessions)} subagent runs` : '', planRuns ? `${fmt(planRuns)} planning runs` : '', mem.by_type?.feedback ? `${fmt(mem.by_type.feedback)} corrections` : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}</div>
   <div class="mid"></div>`});
 S.push({bg:'#D97757', ink:'#1A1410', acc:'#1A1410', dur:12000, html:() => `
   <div class="k r">${esc(D.year)} wrapped</div>
-  <div class="card r" style="--d:200">
-    <div class="arch">${esc(D.archetype?.name || '')}</div>
-    <div class="cg">
-      <div><b>${fmt(D.days_together || 0)}</b><span>days together</span></div>
-      <div><b>${fmt(T.sessions || 0)}</b><span>sessions</span></div>
-      <div><b>${fmt(T.human_prompts || 0)}</b><span>prompts</span></div>
-      <div><b>${fmt(mem.count || 0)}</b><span>memories</span></div>
-      <div><b>${fmt(T.bash_commands || 0)}</b><span>commands</span></div>
-      <div><b>${esc(hourLabel(peak))}</b><span>peak hour</span></div>
-    </div>
-    <div style="font-size:3.2cqw;font-weight:600">Top word: <span style="color:#C4572F">${esc(D.short_prompts?.[0]?.text || '')}</span> · Coworkers: Codex, Gemini</div>
+  <div class="bento">
+    <div class="t wide r" style="--d:150;background:#141414;color:#F6F1EA"><span>Builder type</span><b>${esc(D.archetype?.name || '')}</b></div>
+    <div class="t r" style="--d:300;background:#2340D8;color:#fff"><b>${fmt(D.days_together || 0)}</b><span>days together</span></div>
+    <div class="t r" style="--d:420;background:#FFD84D;color:#16130A"><b>${esc(hourLabel(peak))}</b><span>peak hour</span></div>
+    <div class="t r" style="--d:540;background:#123B2E;color:#EEF6EA"><b>${fmt(T.human_prompts || 0)}</b><span>prompts since May</span></div>
+    <div class="t r" style="--d:660;background:#2B1630;color:#FBEFF6"><b>${fmt(mem.count || 0)}</b><span>memories</span></div>
+    <div class="t r" style="--d:780;background:#FF6B4A;color:#1C0E09"><b style="font-size:5.8cqw">“${esc(D.short_prompts?.[0]?.text || '')}”</b><span>most-typed word</span></div>
+    <div class="t r" style="--d:900;background:#0E1A24;color:#EAF2F7"><b>${fmt(cw.codex?.sessions || 0)}</b><span>Codex sessions</span></div>
   </div>
-  <div class="btns r" style="--d:600">
+  <div class="btns r" style="--d:1100">
     <button type="button" id="replay">Replay</button>
     <button type="button" class="ghost" id="copy">Copy my stats</button>
     ${D.share_url ? `<a class="ghost" href="${esc(D.share_url)}" target="_blank" rel="noopener">Make your own</a>` : ''}
@@ -356,6 +379,7 @@ const root = document.getElementById('scenes'), bars = document.getElementById('
 root.innerHTML = S.map((sc, i) => `<section class="scene" data-i="${i}" style="--sbg:${sc.bg};--sink:${sc.ink};--sacc:${sc.acc}"><div class="grain"></div>${sc.html()}</section>`).join('');
 bars.innerHTML = S.map(() => '<i><b></b></i>').join('');
 const secs = [...root.children], fills = [...bars.querySelectorAll('b')];
+secs.forEach(x => { if (!x.querySelector('.pop')) return; x.querySelectorAll('.r').forEach(r => { if (r.classList.contains('k') || r.classList.contains('pop')) return; const d = parseFloat(r.style.getPropertyValue('--d')) || 0; r.style.setProperty('--d', d + 900); }); });
 let cur = -1, t0 = 0, elapsed = 0, paused = false, raf = 0;
 function fit(el) {
   el.querySelectorAll('.big').forEach(b => {
@@ -368,10 +392,13 @@ function fit(el) {
     if (b.dataset.count) b.textContent = keep;
   });
 }
-function countUp(el) { el.querySelectorAll('[data-count]').forEach(n => { const v = +n.dataset.count; anim(1500, k => n.textContent = fmt(v * k)); }); }
+function countUp(el) { el.querySelectorAll('[data-count]').forEach(n => { const v = +n.dataset.count; n.textContent = '0'; setTimeout(() => anim(1400, k => n.textContent = fmt(v * k)), reduce ? 0 : (n.classList.contains('pop') ? 850 : 0)); }); }
+const ORG = [['85%','12%'],['12%','88%'],['88%','85%'],['15%','15%'],['50%','100%'],['100%','50%']];
 function go(i) {
-  i = Math.max(0, Math.min(S.length - 1, i)); if (cur >= 0) secs[cur].classList.remove('on');
-  cur = i; const sc = S[i], el = secs[i];
+  i = Math.max(0, Math.min(S.length - 1, i)); if (i === cur) return;
+  secs.forEach(x => x.classList.remove('prev'));
+  if (cur >= 0) { const old = secs[cur]; old.classList.remove('on'); old.classList.add('prev'); setTimeout(() => old.classList.remove('prev'), 850); }
+  cur = i; const sc = S[i], el = secs[i]; const o = ORG[i % ORG.length]; el.style.setProperty('--wx', o[0]); el.style.setProperty('--wy', o[1]);
   stage.style.setProperty('--bg', sc.bg); document.getElementById('frame').style.setProperty('--ink', sc.ink);
   document.getElementById('frame').style.setProperty('--bg', sc.bg);
   fills.forEach((f, j) => f.style.width = j < i ? '100%' : '0');
@@ -381,9 +408,14 @@ function go(i) {
   countUp(el); if (sc.draw) setTimeout(sc.draw, 350);
   elapsed = 0; t0 = performance.now();
   if (i === S.length - 1 && rec) setTimeout(() => window.__wrappedDone = true, 5200);
+  if (sc.quiz) { if (jump) pickQ(qOpts.indexOf(peak)); else if (rec && quizPicked === null) setTimeout(() => pickQ(qOpts.indexOf(peak)), 2300); }
 }
+function pickQ(j) { if (quizPicked !== null) return; quizPicked = j; const ok = qOpts[j] === peak;
+  document.querySelectorAll('.quiz button').forEach((b, k) => b.classList.add(qOpts[k] === peak ? 'right' : 'wrong'));
+  document.getElementById('qres').innerHTML = `${ok ? 'You know yourself.' : 'Nope.'} <b>${esc(hourLabel(peak))}</b>, with ${fmt(hourly[peak])} prompts. ${esc(C.quiz_roast || 'Sleep is optional, apparently.')}`;
+  const sc = S[cur]; elapsed = 0; t0 = performance.now() - Math.max(0, sc.dur * DS - 2600); }
 function loop(t) {
-  if (!paused) { const sc = S[cur]; const k = Math.min(1, (elapsed + t - t0) / (sc.dur * DS)); fills[cur].style.width = (k * 100) + '%';
+  if (!paused) { const sc = S[cur]; if (sc.quiz && quizPicked === null) t0 = t; const k = Math.min(1, (elapsed + t - t0) / (sc.dur * DS)); fills[cur].style.width = (k * 100) + '%';
     if (k >= 1 && cur < S.length - 1) go(cur + 1); }
   raf = requestAnimationFrame(loop);
 }
@@ -397,8 +429,9 @@ frame.addEventListener('pointerleave', () => { clearTimeout(ht); if (held) { hel
 addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(cur + 1); else if (e.key === 'ArrowLeft') go(cur - 1); else if (e.key === ' ') { e.preventDefault(); setPause(!paused); } });
 document.getElementById('ctl').addEventListener('click', () => setPause(!paused));
 root.addEventListener('click', e => {
+  const qb = e.target.closest('[data-q]'); if (qb) { pickQ(+qb.dataset.q); return; }
   const lb = e.target.closest('.legend button'); if (lb) { memFocus(lb.dataset.t); return; }
-  if (e.target.closest('#replay')) { go(0); setPause(false); return; }
+  if (e.target.closest('#replay')) { quizPicked = null; secs.forEach(x => x.querySelectorAll('.quiz button').forEach(b => b.classList.remove('right', 'wrong'))); go(0); setPause(false); return; }
   if (e.target.closest('#copy')) { const txt = `My ${D.year} with Claude: ${fmt(D.days_together)} days, ${fmt(T.sessions)} sessions, ${fmt(T.human_prompts)} prompts, ${fmt(mem.count)} memories, ${fmt(T.bash_commands)} commands. Peak hour ${hourLabel(peak)}. Builder type: ${D.archetype?.name || ''}.${D.share_url ? ' Make yours: ' + D.share_url : ''}`;
     const b = e.target.closest('#copy'); navigator.clipboard?.writeText(txt).then(() => b.textContent = 'Copied', () => b.textContent = 'Copy blocked'); }
 });
